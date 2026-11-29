@@ -1,8 +1,10 @@
 package com.team23.sentencebuilder.ui;
 
+import com.team23.sentencebuilder.database.Storage;
 import com.team23.sentencebuilder.io.ImportResult;
 import com.team23.sentencebuilder.io.TextImporter;
 import com.team23.sentencebuilder.logic.CorpusCounts;
+import com.team23.sentencebuilder.logic.ImportException;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -26,13 +28,17 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Controller of the Import tab, which is the only tab that does anything so
@@ -40,9 +46,11 @@ import java.util.Map;
  * with a progress bar, and then shows what the session now holds: the files
  * that were imported and every word with its counts.
  * <p>
- * Nothing here is written to a database. The counts live in a
- * {@link CorpusCounts} for as long as the window is open, so this tab can be
- * wired up to persistence later without changing the UI.
+ * Everything shown here is also saved through a {@link Storage}: in the
+ * team's MySQL database, or on this computer while the database cannot be
+ * reached. It is loaded when the window opens, an import is saved before it
+ * shows up, and clearing deletes it in the database too. The
+ * {@link CorpusCounts} held here mirrors what was loaded and saved.
  *
  * @author Ronak Chavva
  */
@@ -105,23 +113,29 @@ public class ImportController {
     private TextField filterField;
 
     private final TextImporter importer = new TextImporter();
+    private final Storage storage = new Storage();
     private final ObservableList<ImportResult> importedFiles = FXCollections.observableArrayList();
     private final ObservableList<WordRow> allWords = FXCollections.observableArrayList();
     private final FilteredList<WordRow> filteredWords = new FilteredList<>(allWords);
     private final SortedList<WordRow> sortedWords = new SortedList<>(filteredWords);
     private final BooleanProperty importing = new SimpleBooleanProperty(false);
 
+    // false until the saved data is loaded and while a save or a clear is running: importing on top
+    // of counts that do not match the database would show, and count as new, the wrong words
+    private final BooleanProperty ready = new SimpleBooleanProperty(false);
+
     private CorpusCounts counts = new CorpusCounts();
     private Task<ImportResult> importTask;
 
     @FXML
     private void initialize() {
-        importButton.disableProperty().bind(importing);
+        importButton.disableProperty().bind(importing.or(ready.not()));
         cancelButton.disableProperty().bind(importing.not());
-        clearButton.disableProperty().bind(Bindings.isEmpty(importedFiles));
+        clearButton.disableProperty().bind(Bindings.isEmpty(importedFiles).or(importing).or(ready.not()));
 
         wireFilesTable();
         wireWordsTable();
+        loadSavedData();
     }
 
     /**
@@ -147,8 +161,9 @@ public class ImportController {
     }
 
     /**
-     * Stops the import that is running, if there is one. Words already
+     * Stops the file that is being read, if there is one. Words already
      * counted before the cancel are thrown away with the rest of the file.
+     * A file that is already being saved can no longer be cancelled.
      */
     @FXML
     private void onCancelClicked() {
@@ -158,40 +173,182 @@ public class ImportController {
     }
 
     /**
-     * Forgets everything this session imported, after confirming with the user.
+     * Deletes everything that was imported, here and in the database, after
+     * confirming with the user.
      */
     @FXML
     private void onClearClicked() {
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
         confirmation.initOwner(window());
-        confirmation.setTitle("Clear Session");
+        confirmation.setTitle("Clear All Data");
         confirmation.setHeaderText("Clear all imported text?");
-        confirmation.setContentText("Every imported file, word count, and transition held in memory "
-                + "will be discarded. Nothing is saved anywhere, so this cannot be undone.");
+        confirmation.setContentText("Every imported file, word count, and transition will be deleted from the "
+                + "database, for everyone on the team and not only in this window. This cannot be undone.");
 
         if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
             return;
         }
 
-        counts = new CorpusCounts();
-        importedFiles.clear();
-        allWords.clear();
-        wordsLabel.setText("No words yet");
-        progressBar.setProgress(0.0);
-        statusLabel.setText("Session cleared. Choose a text file to begin.");
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() throws SQLException {
+                storage.clear();
+                return null;
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            ready.set(true);
+            counts = new CorpusCounts();
+            importedFiles.clear();
+            allWords.clear();
+            wordsLabel.setText("No words yet");
+            progressBar.setProgress(0.0);
+            statusLabel.setText("Everything was cleared. Choose a text file to begin.");
+        });
+
+        task.setOnFailed(event -> {
+            ready.set(true);
+            statusLabel.setText("Could not clear the database: " + describe(task.getException()));
+        });
+
+        ready.set(false);
+        statusLabel.setText("Clearing the database...");
+        runInBackground(task, "database-clear");
     }
 
     /**
-     * Runs the import off the JavaFX thread so the window stays responsive
-     * while a large novel is being read.
+     * Fills the tab with what earlier sessions saved. Runs off the JavaFX
+     * thread because the database is on the network.
+     */
+    private void loadSavedData() {
+        Task<Storage.Loaded> task = new Task<>() {
+            @Override
+            protected Storage.Loaded call() throws IOException {
+                return storage.load();
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            Storage.Loaded loaded = task.getValue();
+            ready.set(true);
+            counts = loaded.counts();
+            importedFiles.setAll(loaded.files());
+
+            if (counts.getWordCount() > 0) {
+                refreshWordTable();
+            }
+            statusLabel.setText(loadStatus(loaded));
+        });
+
+        task.setOnFailed(event -> statusLabel.setText("Could not load saved data ("
+                + describe(task.getException()) + ")."));
+
+        statusLabel.setText("Loading saved data from the database...");
+        runInBackground(task, "database-load");
+    }
+
+    /**
+     * @return - the status line for a finished startup load: where the data
+     *           came from and what happened to saves kept on this computer
+     */
+    private String loadStatus(Storage.Loaded loaded) {
+        StringBuilder status = new StringBuilder(storage.databaseProblem() == null
+                ? String.format("Imported files loaded from the database: %,d.", loaded.files().size())
+                : String.format("Database unavailable (%s). Imported files kept on this computer: %,d.",
+                        describe(storage.databaseProblem()), loaded.files().size()));
+
+        if (loaded.uploaded() > 0) {
+            status.append(String.format(" Saves uploaded from this computer: %,d.", loaded.uploaded()));
+        }
+        if (!loaded.skipped().isEmpty()) {
+            status.append(" Skipped, already in the database: ")
+                    .append(String.join(", ", loaded.skipped())).append('.');
+        }
+        if (loaded.setAside() > 0) {
+            status.append(String.format(" Unusable saves set aside as .bad files in local-data: %,d.",
+                    loaded.setAside()));
+        }
+        return status.toString();
+    }
+
+    /**
+     * Saves a file that was read and, once it is stored, shows it.
+     * This half of an import cannot be cancelled: it starts on the JavaFX
+     * thread after the read has finished, so a cancel click can never land
+     * between the file being kept and the window dropping it.
+     *
+     * @param fileCounts - the counts of that file alone
+     * @param read - what the importer reported for the file
+     */
+    private void saveImport(CorpusCounts fileCounts, ImportResult read) {
+        // the importer counted into empty counts, so it reported every word of the file as new
+        Set<String> knownWords = counts.getTotal().keySet();
+        int newWords = (int) fileCounts.getTotal().keySet().stream()
+                .filter(word -> !knownWords.contains(word))
+                .count();
+        ImportResult result = new ImportResult(read.fileName(), read.location(), read.wordCount(),
+                read.sentenceCount(), newWords, read.importedAt());
+
+        Task<CorpusCounts> task = new Task<>() {
+            @Override
+            protected CorpusCounts call() throws SQLException, IOException {
+                return storage.saveImport(fileCounts, result);
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            ready.set(true);
+            counts.merge(task.getValue());
+            importedFiles.add(0, result);
+            refreshWordTable();
+            progressBar.setProgress(1.0);
+            statusLabel.setText(String.format("Imported %s - %,d words in %,d sentences, %,d of them new to this session.%s",
+                    result.fileName(), result.wordCount(), result.sentenceCount(), result.newWords(),
+                    storage.databaseProblem() == null
+                            ? ""
+                            : " Kept on this computer until the database can be reached."));
+        });
+
+        task.setOnFailed(event -> {
+            ready.set(true);
+            progressBar.setProgress(0.0);
+            statusLabel.setText("Import failed: " + describe(task.getException()));
+        });
+
+        ready.set(false);
+        progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
+        statusLabel.setText("Saving " + result.fileName() + "...");
+        runInBackground(task, "database-save");
+    }
+
+    /**
+     * Reads the file off the JavaFX thread so the window stays responsive
+     * while a large novel is being read. The file is counted on its own, so
+     * a cancelled or failed read leaves nothing behind, and only a read that
+     * finished is handed on to be saved.
      *
      * @param path - file to import
      */
     private void startImport(Path path) {
+        String fileName = path.getFileName().toString();
+        CorpusCounts fileCounts = new CorpusCounts();
+
+        // covers what the database cannot be asked about: files kept on this computer, and any file while it is down
+        if (importedFiles.stream().anyMatch(file -> file.fileName().equalsIgnoreCase(fileName))) {
+            statusLabel.setText("Import failed: " + fileName + " was already imported.");
+            return;
+        }
+
         Task<ImportResult> task = new Task<>() {
             @Override
             protected ImportResult call() throws Exception {
-                return importer.importFile(path, counts,
+                // asks the database too, for files a teammate imported since this window opened
+                if (storage.isImported(fileName)) {
+                    throw new ImportException(fileName + " was already imported.");
+                }
+
+                return importer.importFile(path, fileCounts,
                         (fraction, message) -> {
                             updateProgress(fraction, 1.0);
                             updateMessage(message);
@@ -202,12 +359,7 @@ public class ImportController {
 
         task.setOnSucceeded(event -> {
             finishImportDisplay();
-            ImportResult result = task.getValue();
-            importedFiles.add(0, result);
-            refreshWordTable();
-            progressBar.setProgress(1.0);
-            statusLabel.setText(String.format("Imported %s - %,d words in %,d sentences, %,d of them new to this session.",
-                    result.fileName(), result.wordCount(), result.sentenceCount(), result.newWords()));
+            saveImport(fileCounts, task.getValue());
         });
 
         task.setOnCancelled(event -> {
@@ -219,8 +371,7 @@ public class ImportController {
         task.setOnFailed(event -> {
             finishImportDisplay();
             progressBar.setProgress(0.0);
-            Throwable cause = task.getException();
-            statusLabel.setText("Import failed: " + (cause == null ? "unknown error" : cause.getMessage()));
+            statusLabel.setText("Import failed: " + describe(task.getException()));
         });
 
         importTask = task;
@@ -229,9 +380,7 @@ public class ImportController {
         statusLabel.textProperty().bind(task.messageProperty());
         importing.set(true);
 
-        Thread worker = new Thread(task, "text-import");
-        worker.setDaemon(true);
-        worker.start();
+        runInBackground(task, "text-import");
     }
 
     /**
@@ -240,8 +389,33 @@ public class ImportController {
      */
     private void finishImportDisplay() {
         statusLabel.textProperty().unbind();
+        progressBar.progressProperty().unbind();
         importing.set(false);
         importTask = null;
+    }
+
+    private static void runInBackground(Task<?> task, String threadName) {
+        Thread worker = new Thread(task, threadName);
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    /**
+     * @return - a one line reason for the status label; database drivers put
+     *           several lines in a message and the first says what went wrong
+     */
+    private static String describe(Throwable cause) {
+        String message = cause == null ? null : cause.getMessage();
+
+        if (message == null || message.isBlank()) {
+            return cause == null ? "unknown error" : cause.getClass().getSimpleName();
+        }
+        String firstLine = message.strip().lines().findFirst().orElse(message);
+
+        // the message of a file system error is only a path, which says nothing without the kind of error
+        return cause instanceof FileSystemException
+                ? cause.getClass().getSimpleName() + ": " + firstLine
+                : firstLine;
     }
 
     /**

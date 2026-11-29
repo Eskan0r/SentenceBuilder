@@ -69,6 +69,18 @@ public class CorpusCounts {
     }
 
     /**
+     * Counts a step that was seen several times at once, which is how counts
+     * that were stored elsewhere get put back.
+     *
+     * @param previousWord - the word before, or Boundary.START
+     * @param nextWord - the word after, or Boundary.END
+     * @param occurrences - how many times the step was seen
+     */
+    public void addTransition(String previousWord, String nextWord, int occurrences) {
+        addCount(previousWord, nextWord, occurrences);
+    }
+
+    /**
      * Counts that the user chose nextWord right after previousWord, which
      * is same as {@code addTransition}
      *

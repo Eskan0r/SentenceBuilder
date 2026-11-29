@@ -57,7 +57,7 @@
       <padding>
         <Insets bottom="6.0" left="12.0" right="12.0" top="4.0"/>
       </padding>
-      <Label text="Sentence Builder - CS4485 Senior Design, Team 23. Data is kept in memory only." textFill="#777777"/>
+      <Label text="Sentence Builder - CS4485 Senior Design, Team 23. Data is saved to the team's MySQL database, or kept on this computer while it cannot be reached." textFill="#777777"/>
     </HBox>
   </bottom>
 </BorderPane>

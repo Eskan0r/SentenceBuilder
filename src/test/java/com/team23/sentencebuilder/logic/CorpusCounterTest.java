@@ -105,6 +105,21 @@ public class CorpusCounterTest {
         assertEquals(4, first.getWordCount());
     }
 
+    @Test
+    public void transitionAddedWithOccurrencesCountsThatManyTimes() {
+        CorpusCounts counts = new CorpusCounts();
+
+        counts.addTransition(Boundary.START, "the", 3);
+        counts.addTransition("the", "cat", 2);
+        counts.addTransition("cat", Boundary.END, 2);
+
+        assertEquals(3, counts.getStarts().get("the"));
+        assertEquals(3, counts.getTotal().get("the"));
+        assertEquals(2, counts.getFollows().get("the").get("cat"));
+        assertEquals(2, counts.getEnds().get("cat"));
+        assertEquals(5, counts.getWordCount());
+    }
+
     // Note: this is from ch. 3 of Stanford Speech and Language Processing by Jurafsky and Martin for their work
     @Test
     public void matchesStanfordNGramWindowerIAmSamExample() {
