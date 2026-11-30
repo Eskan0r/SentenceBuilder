@@ -1,19 +1,14 @@
 package com.team23.sentencebuilder.io;
 
 import com.team23.sentencebuilder.logic.CorpusCounts;
+import com.team23.sentencebuilder.logic.ImportException;
 import com.team23.sentencebuilder.logic.RegexTokenizer;
+import com.team23.sentencebuilder.logic.TextFileReader;
 import com.team23.sentencebuilder.logic.Tokenizer;
 
 import java.io.BufferedReader;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.CharsetDecoder;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.io.StringReader;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
@@ -26,14 +21,12 @@ import java.util.function.BooleanSupplier;
  * and feeds those sentences into a {@link CorpusCounts} so the counts of the
  * whole session grow by whatever the file contained.
  * <p>
- * The file is streamed line by line rather than slurped whole, so a large
- * Gutenberg novel keeps a small memory footprint while still being able to
- * report progress and honor a cancellation in the middle of the read. Blank
- * lines (paragraph breaks) flush the paragraph that was accumulating, which
- * matches how the tokenizer already treats paragraphs.
- * <p>
- * Bytes are decoded as UTF-8 with replacement characters for anything
- * malformed, so odd or old encodings degrade instead of aborting the import.
+ * The file is read with {@link Utf8TextFileReader} (UTF-8, or Windows-1252
+ * for older files) and the Project Gutenberg header and license are cut off
+ * with {@link GutenbergStripper}, so only the book itself is counted. The text
+ * is then walked line by line to report progress and honor a cancellation.
+ * Blank lines (paragraph breaks) flush the paragraph that was accumulating,
+ * which matches how the tokenizer already treats paragraphs.
  *
  * @author Ronak Chavva
  */
@@ -42,6 +35,8 @@ public class TextImporter {
     private static final char PARAGRAPH_SEPARATOR = '\n';
 
     private final Tokenizer tokenizer;
+    private final TextFileReader reader = new Utf8TextFileReader();
+    private final BoilerplateStripper stripper = new GutenbergStripper();
 
     /**
      * Creates an importer that tokenizes with the default tokenizer.
@@ -61,41 +56,40 @@ public class TextImporter {
 
     /**
      * Imports a text file into the given counts. Progress fractions are based
-     * on bytes read compared to the size of the file on disk.
+     * on how much of the stripped text has been counted.
      *
      * @param file - the text file to read, which must exist and be readable
      * @param target - the session counts that receive every sentence of the file
      * @param progress - where to report how far along the import is; may be null
      * @param cancelled - polled often; when it returns true the import stops; may be null
      * @return - what the file contributed, so the caller can show it or store it
-     * @throws IOException - if the file cannot be read
+     * @throws ImportException - if the file is missing or cannot be read or decoded; the message is for the user
+     * @throws IOException - if the text cannot be walked line by line
      * @throws CancellationException - if the cancelled check returned true partway through
      */
     public ImportResult importFile(Path file, CorpusCounts target,
-                                   ProgressListener progress, BooleanSupplier cancelled) throws IOException {
+                                   ProgressListener progress, BooleanSupplier cancelled)
+            throws ImportException, IOException {
         Objects.requireNonNull(file, "File cannot be null");
         Objects.requireNonNull(target, "Counts cannot be null");
 
         ProgressListener listener = progress == null ? (fraction, message) -> {} : progress;
         BooleanSupplier cancelCheck = cancelled == null ? () -> false : cancelled;
 
-        long fileSize = Files.size(file);
+        String text = stripper.strip(reader.read(file));
         String fileName = file.getFileName().toString();
         int wordsBefore = target.getWordCount();
         int uniqueWordsBefore = target.getTotal().size();
         int sentenceCount = 0;
         double nextReport = 0.0;
+        long consumed = 0;
 
         StringBuilder paragraph = new StringBuilder();
 
-        try (InputStream raw = Files.newInputStream(file);
-             CountingInputStream counted = new CountingInputStream(raw);
-             Reader decoded = new InputStreamReader(counted, decoder());
-             BufferedReader reader = new BufferedReader(decoded)) {
-
+        try (BufferedReader lines = new BufferedReader(new StringReader(text))) {
             String line;
 
-            while ((line = reader.readLine()) != null) {
+            while ((line = lines.readLine()) != null) {
                 if (cancelCheck.getAsBoolean()) {
                     throw new CancellationException("Import of " + fileName + " was cancelled");
                 }
@@ -110,7 +104,8 @@ public class TextImporter {
                     paragraph.append(line);
                 }
 
-                double fraction = fileSize == 0 ? 1.0 : Math.min(1.0, (double) counted.count() / fileSize);
+                consumed += line.length() + 1;
+                double fraction = text.isEmpty() ? 1.0 : Math.min(1.0, (double) consumed / text.length());
 
                 if (fraction >= nextReport) {
                     listener.onProgress(fraction,
@@ -157,55 +152,5 @@ public class TextImporter {
         }
 
         return found;
-    }
-
-    /**
-     * Builds the UTF-8 decoder that swaps bad bytes for replacement
-     * characters instead of failing the whole import.
-     *
-     * @return - a decoder that tolerates malformed input
-     */
-    private static CharsetDecoder decoder() {
-        return StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPLACE)
-                .onUnmappableCharacter(CodingErrorAction.REPLACE);
-    }
-
-    /**
-     * Counts the bytes that actually left the file, which is what progress
-     * reporting is measured against.
-     */
-    private static final class CountingInputStream extends FilterInputStream {
-        private long count;
-
-        private CountingInputStream(InputStream in) {
-            super(in);
-        }
-
-        @Override
-        public int read() throws IOException {
-            int next = in.read();
-
-            if (next != -1) {
-                count++;
-            }
-
-            return next;
-        }
-
-        @Override
-        public int read(byte[] buffer, int offset, int length) throws IOException {
-            int read = in.read(buffer, offset, length);
-
-            if (read > 0) {
-                count += read;
-            }
-
-            return read;
-        }
-
-        private long count() {
-            return count;
-        }
     }
 }

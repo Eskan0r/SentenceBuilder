@@ -137,6 +137,12 @@ storage.clear();                                          // deletes words, foll
   (a JavaFX `Task`), never from the JavaFX application thread.
 - The Import tab loads everything once at startup. What a teammate imports while your
   window is open shows up after a restart.
+- The other tabs share the Import tab's `Storage` and counts (wired in `ui/MainController`):
+  Generate Sentence generates from those counts and saves each sentence, and Sentence
+  History reloads the saved sentences every time it is opened.
+- Imports drop the Project Gutenberg header and license (`GutenbergStripper`) before
+  counting. Files imported before this change still have those words counted; clear and
+  re-import them to get rid of them.
 - `CorpusRepository` is the plain MySQL layer underneath. Using it directly skips the fallback.
 
 ## When the database cannot be reached

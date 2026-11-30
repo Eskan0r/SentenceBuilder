@@ -1,6 +1,7 @@
 package com.team23.sentencebuilder.io;
 
 import com.team23.sentencebuilder.logic.CorpusCounts;
+import com.team23.sentencebuilder.logic.ImportException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,7 +17,7 @@ public class TextImporterTest {
     Path tempDir;
 
     @Test
-    public void importsFileAndCountsItsWords() throws IOException {
+    public void importsFileAndCountsItsWords() throws Exception {
         Path file = writeSample("sample.txt", "The cat sat.\n\nThe dog ran!\n");
         CorpusCounts counts = new CorpusCounts();
 
@@ -34,7 +35,7 @@ public class TextImporterTest {
     }
 
     @Test
-    public void secondImportOnlyReportsWordsThatAreGenuinelyNew() throws IOException {
+    public void secondImportOnlyReportsWordsThatAreGenuinelyNew() throws Exception {
         Path first = writeSample("first.txt", "The cat sat.\n");
         Path second = writeSample("second.txt", "The cat ran.\n");
         CorpusCounts counts = new CorpusCounts();
@@ -48,7 +49,7 @@ public class TextImporterTest {
     }
 
     @Test
-    public void reportsProgressThatReachesTheEnd() throws IOException {
+    public void reportsProgressThatReachesTheEnd() throws Exception {
         Path file = writeSample("progress.txt", "One two three.\n\nFour five six.\n");
         double[] lastFraction = {0.0};
 
@@ -59,7 +60,7 @@ public class TextImporterTest {
     }
 
     @Test
-    public void cancellationStopsTheImport() throws IOException {
+    public void cancellationStopsTheImport() throws Exception {
         Path file = writeSample("cancelled.txt", "One two three.\n\nFour five six.\n");
 
         assertThrows(CancellationException.class, () ->
@@ -67,16 +68,42 @@ public class TextImporterTest {
     }
 
     @Test
-    public void malformedBytesAreReplacedInsteadOfFailing() throws IOException {
+    public void windows1252BytesAreDecodedInsteadOfFailing() throws Exception {
         Path file = tempDir.resolve("latin.txt");
-        Files.write(file, new byte[]{'h', 'i', (byte) 0xE9, '\n'});
+        Files.write(file, new byte[]{'c', 'a', 'f', (byte) 0xE9, '\n'});
         CorpusCounts counts = new CorpusCounts();
 
         ImportResult result = new TextImporter().importFile(file, counts, null, null);
 
         assertEquals(1, result.sentenceCount());
         assertEquals(1, result.wordCount());
-        assertTrue(counts.getTotal().containsKey("hi"));
+        assertTrue(counts.getTotal().containsKey("café"));
+    }
+
+    @Test
+    public void gutenbergHeaderAndFooterAreNotCounted() throws Exception {
+        Path file = writeSample("book.txt", """
+                The Project Gutenberg eBook of Sample
+                *** START OF THE PROJECT GUTENBERG EBOOK SAMPLE ***
+                The cat sat.
+                *** END OF THE PROJECT GUTENBERG EBOOK SAMPLE ***
+                License text here.
+                """);
+        CorpusCounts counts = new CorpusCounts();
+
+        ImportResult result = new TextImporter().importFile(file, counts, null, null);
+
+        assertEquals(3, result.wordCount());
+        assertFalse(counts.getTotal().containsKey("gutenberg"));
+        assertFalse(counts.getTotal().containsKey("license"));
+    }
+
+    @Test
+    public void missingFileFailsWithAMessageForTheUser() {
+        ImportException failure = assertThrows(ImportException.class, () ->
+                new TextImporter().importFile(tempDir.resolve("missing.txt"), new CorpusCounts(), null, null));
+
+        assertTrue(failure.getMessage().startsWith("file not found"));
     }
 
     /**

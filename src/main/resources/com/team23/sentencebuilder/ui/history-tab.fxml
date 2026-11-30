@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.team23.sentencebuilder.ui.HistoryController">
+  <padding>
+    <Insets bottom="12.0" left="12.0" right="12.0" top="12.0"/>
+  </padding>
+
+  <top>
+    <Label fx:id="statusLabel" BorderPane.alignment="CENTER_LEFT">
+      <BorderPane.margin>
+        <Insets bottom="8.0"/>
+      </BorderPane.margin>
+    </Label>
+  </top>
+
+  <center>
+    <TableView fx:id="sentencesTable">
+      <columns>
+        <TableColumn fx:id="sentenceColumn" prefWidth="620.0" text="Sentence"/>
+        <TableColumn fx:id="generatorColumn" prefWidth="200.0" text="Generator"/>
+        <TableColumn fx:id="generatedAtColumn" prefWidth="160.0" text="Generated"/>
+      </columns>
+    </TableView>
+  </center>
+</BorderPane>

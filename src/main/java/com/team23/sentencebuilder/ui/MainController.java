@@ -1,0 +1,35 @@
+package com.team23.sentencebuilder.ui;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.Tab;
+
+/**
+ * Controller of the main window. Hands the other tabs the Import tab's
+ * storage and counts, so every tab reads and saves the same database data.
+ */
+public class MainController {
+    @FXML
+    private Tab historyTab;
+
+    @FXML
+    private ImportController importPaneController;
+
+    @FXML
+    private GenerateController generatePaneController;
+
+    @FXML
+    private HistoryController historyPaneController;
+
+    @FXML
+    private void initialize() {
+        generatePaneController.connect(importPaneController::counts, importPaneController.storage());
+        historyPaneController.connect(importPaneController.storage());
+    }
+
+    @FXML
+    private void onHistorySelectionChanged() {
+        if (historyTab.isSelected()) {
+            historyPaneController.refresh();
+        }
+    }
+}

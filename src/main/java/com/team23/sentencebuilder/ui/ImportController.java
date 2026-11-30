@@ -41,8 +41,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Controller of the Import tab, which is the only tab that does anything so
- * far. It lets the user pick a text file, imports it on a background thread
+ * Controller of the Import tab. It lets the user pick a text file, imports it on a background thread
  * with a progress bar, and then shows what the session now holds: the files
  * that were imported and every word with its counts.
  * <p>
@@ -50,7 +49,8 @@ import java.util.Set;
  * team's MySQL database, or on this computer while the database cannot be
  * reached. It is loaded when the window opens, an import is saved before it
  * shows up, and clearing deletes it in the database too. The
- * {@link CorpusCounts} held here mirrors what was loaded and saved.
+ * {@link CorpusCounts} held here mirrors what was loaded and saved, and the
+ * other tabs generate from it through {@link MainController}.
  *
  * @author Ronak Chavva
  */
@@ -126,6 +126,20 @@ public class ImportController {
 
     private CorpusCounts counts = new CorpusCounts();
     private Task<ImportResult> importTask;
+
+    /**
+     * @return - the storage every tab saves through, so the window shares one view of whether the database answers
+     */
+    Storage storage() {
+        return storage;
+    }
+
+    /**
+     * @return - the counts shown here; read them on the JavaFX thread, which is where they change
+     */
+    CorpusCounts counts() {
+        return counts;
+    }
 
     @FXML
     private void initialize() {
@@ -394,7 +408,7 @@ public class ImportController {
         importTask = null;
     }
 
-    private static void runInBackground(Task<?> task, String threadName) {
+    static void runInBackground(Task<?> task, String threadName) {
         Thread worker = new Thread(task, threadName);
         worker.setDaemon(true);
         worker.start();
@@ -404,7 +418,7 @@ public class ImportController {
      * @return - a one line reason for the status label; database drivers put
      *           several lines in a message and the first says what went wrong
      */
-    private static String describe(Throwable cause) {
+    static String describe(Throwable cause) {
         String message = cause == null ? null : cause.getMessage();
 
         if (message == null || message.isBlank()) {
