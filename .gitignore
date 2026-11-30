@@ -25,5 +25,8 @@ replay_pid*
 /target/
 /.idea/
 
+# saves kept on this computer while the database cannot be reached
+/local-data/
+
 
 .env

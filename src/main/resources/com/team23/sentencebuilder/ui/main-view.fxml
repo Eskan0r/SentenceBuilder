@@ -9,18 +9,15 @@
 <?import javafx.scene.layout.StackPane?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.team23.sentencebuilder.ui.MainController"
             prefHeight="740.0" prefWidth="1180.0">
   <center>
     <TabPane tabClosingPolicy="UNAVAILABLE">
       <Tab text="Import Text">
-        <fx:include source="import-tab.fxml"/>
+        <fx:include fx:id="importPane" source="import-tab.fxml"/>
       </Tab>
       <Tab text="Generate Sentence">
-        <content>
-          <StackPane>
-            <Label text="Generate Sentence is not implemented yet." textFill="#8A8A8A"/>
-          </StackPane>
-        </content>
+        <fx:include fx:id="generatePane" source="generate-tab.fxml"/>
       </Tab>
       <Tab text="Batch Generate">
         <content>
@@ -43,12 +40,8 @@
           </StackPane>
         </content>
       </Tab>
-      <Tab text="Sentence History">
-        <content>
-          <StackPane>
-            <Label text="Sentence History is not implemented yet." textFill="#8A8A8A"/>
-          </StackPane>
-        </content>
+      <Tab fx:id="historyTab" text="Sentence History" onSelectionChanged="#onHistorySelectionChanged">
+        <fx:include fx:id="historyPane" source="history-tab.fxml"/>
       </Tab>
     </TabPane>
   </center>
@@ -57,7 +50,7 @@
       <padding>
         <Insets bottom="6.0" left="12.0" right="12.0" top="4.0"/>
       </padding>
-      <Label text="Sentence Builder - CS4485 Senior Design, Team 23. Data is kept in memory only." textFill="#777777"/>
+      <Label text="Sentence Builder - CS4485 Senior Design, Team 23. Data is saved to the team's MySQL database, or kept on this computer while it cannot be reached." textFill="#777777"/>
     </HBox>
   </bottom>
 </BorderPane>

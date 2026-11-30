@@ -30,7 +30,7 @@
         <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#onCancelClicked"
                 disable="true" text="Cancel"/>
         <Button fx:id="clearButton" mnemonicParsing="false" onAction="#onClearClicked"
-                text="Clear Session"/>
+                text="Clear All Data"/>
         <Label fx:id="statusLabel" text="No file imported yet. Choose a text file to begin."
                HBox.hgrow="ALWAYS"/>
       </HBox>
