@@ -67,4 +67,32 @@ public class WeightedRandomGeneratorTest {
     public void emptyCountsGiveEmptySentence() {
         assertEquals(List.of(), new WeightedRandomGenerator(new CorpusCounts(), new Random(1)).generate(null));
     }
+
+    @Test
+    public void doesNotEndBeforeMinLength() {
+        CorpusCounts counts = new CorpusCounts();
+        for (int i = 0; i < 10; i++) {
+            counts.addSentence(List.of("x", "y"));
+        }
+        counts.addSentence(List.of("x", "y", "z", "w"));
+
+        for (int seed = 0; seed < 20; seed++) {
+            assertEquals(List.of("x", "y", "z", "w"),
+                    new WeightedRandomGenerator(counts, new Random(seed), 3, 10).generate(null));
+        }
+    }
+
+    @Test
+    public void endsAnywayWhenEndIsTheOnlyWayOn() {
+        CorpusCounts counts = new CorpusCounts();
+        counts.addSentence(List.of("x", "y"));
+
+        assertEquals(List.of("x", "y"), new WeightedRandomGenerator(counts, new Random(1), 5, 10).generate(null));
+    }
+
+    @Test
+    public void rejectsMinLongerThanMax() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new WeightedRandomGenerator(new CorpusCounts(), new Random(1), 5, 4));
+    }
 }

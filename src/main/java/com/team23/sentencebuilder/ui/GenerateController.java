@@ -1,10 +1,8 @@
 package com.team23.sentencebuilder.ui;
 
 import com.team23.sentencebuilder.database.Storage;
-import com.team23.sentencebuilder.generation.AnchorWordGenerator;
-import com.team23.sentencebuilder.generation.BeamSearchGenerator;
+import com.team23.sentencebuilder.generation.GeneratorChoice;
 import com.team23.sentencebuilder.generation.SentenceGenerator;
-import com.team23.sentencebuilder.generation.WeightedRandomGenerator;
 import com.team23.sentencebuilder.logic.CorpusCounts;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -23,12 +21,8 @@ import java.util.function.Supplier;
  * and saves it through the same {@link Storage} for the Sentence History tab.
  */
 public class GenerateController {
-    private static final String WEIGHTED = "Weighted random";
-    private static final String BEAM = "Beam search";
-    private static final String ANCHOR = "Anchor word";
-
     @FXML
-    private ComboBox<String> generatorBox;
+    private ComboBox<GeneratorChoice> generatorBox;
 
     @FXML
     private TextField anchorField;
@@ -45,9 +39,9 @@ public class GenerateController {
 
     @FXML
     private void initialize() {
-        generatorBox.getItems().setAll(WEIGHTED, BEAM, ANCHOR);
+        generatorBox.getItems().setAll(GeneratorChoice.values());
         generatorBox.getSelectionModel().selectFirst();
-        anchorField.disableProperty().bind(generatorBox.valueProperty().isNotEqualTo(ANCHOR));
+        anchorField.disableProperty().bind(generatorBox.valueProperty().isNotEqualTo(GeneratorChoice.ANCHOR));
     }
 
     /**
@@ -63,8 +57,8 @@ public class GenerateController {
     private void onGenerateClicked() {
         // shortcut: generates on the JavaFX thread, where the Import tab changes the counts, so no copy is
         // needed; move to a Task with a copy of the counts if large corpora make the click lag
-        SentenceGenerator generator = create(generatorBox.getValue(), counts.get());
-        String anchor = anchorField.getText() == null || anchorField.getText().isBlank() ? null : anchorField.getText();
+        SentenceGenerator generator = generatorBox.getValue().create(counts.get(), random);
+        String anchor = anchor(anchorField);
         List<String> words;
 
         try {
@@ -84,12 +78,12 @@ public class GenerateController {
         save(sentence, generator.getClass().getSimpleName());
     }
 
-    private SentenceGenerator create(String choice, CorpusCounts from) {
-        return switch (choice) {
-            case BEAM -> new BeamSearchGenerator(from, random);
-            case ANCHOR -> new AnchorWordGenerator(from, random);
-            default -> new WeightedRandomGenerator(from, random);
-        };
+    /**
+     * @return - the anchor word typed in the field, or null when it is blank
+     */
+    static String anchor(TextField field) {
+        String text = field.getText();
+        return text == null || text.isBlank() ? null : text;
     }
 
     private void save(String sentence, String generatorName) {

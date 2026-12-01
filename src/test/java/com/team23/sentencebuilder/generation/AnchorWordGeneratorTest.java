@@ -90,4 +90,18 @@ public class AnchorWordGeneratorTest {
     public void usesAnchor() {
         assertTrue(new AnchorWordGenerator(new CorpusCounts(), new Random(1)).usesAnchor());
     }
+
+    @Test
+    public void doesNotEndBeforeMinLength() {
+        CorpusCounts counts = new CorpusCounts();
+        for (int i = 0; i < 10; i++) {
+            counts.addSentence(List.of("x", "y"));
+        }
+        counts.addSentence(List.of("x", "y", "z", "w"));
+
+        for (int seed = 0; seed < 20; seed++) {
+            List<String> sentence = new AnchorWordGenerator(counts, new Random(seed), 4, 10).generate("x");
+            assertEquals(List.of("x", "y", "z", "w"), sentence);
+        }
+    }
 }

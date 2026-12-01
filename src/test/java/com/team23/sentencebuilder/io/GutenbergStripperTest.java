@@ -100,6 +100,55 @@ public class GutenbergStripperTest {
     }
 
     /*
+    Transcriber's notes
+    */
+
+    @Test
+    void dropsTranscribersNoteParagraph() {
+        String raw = text(START, "Transcriber's Note: Obvious typos have been corrected.",
+                "Italics are shown as _underscores_.", "", "Call me Ishmael.", END);
+
+        assertEquals(text("", "Call me Ishmael."), stripper.strip(raw));
+    }
+
+    @Test
+    void dropsHeadingAndTheParagraphUnderIt() {
+        String raw = text(START, "TRANSCRIBER'S NOTES:", "", "Spelling has been kept.",
+                "", "Call me Ishmael.", END);
+
+        assertEquals(text("", "Call me Ishmael."), stripper.strip(raw));
+    }
+
+    @Test
+    void dropsBracketedNoteUpToClosingBracket() {
+        String raw = text(START, "Call me Ishmael.", "[Transcribers' Note:", "",
+                "page 12, 'teh' changed to 'the'.]", "Some years ago...", END);
+
+        assertEquals(text("Call me Ishmael.", "Some years ago..."), stripper.strip(raw));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Transcriber’s Note: typos fixed.",
+            "_Transcriber's note_: typos fixed.",
+            "Transcribers Notes: typos fixed."
+    })
+    void recognizesNoteSpellings(String noteLine) {
+        String raw = text(START, noteLine, "", "body", END);
+
+        assertEquals(text("", "body"), stripper.strip(raw));
+    }
+
+    @Test
+    void keepsLinesThatOnlyMentionTheNote() {
+        String raw = text(START, "See the Transcriber's Note at the end.",
+                "Transcriber's notebook was lost.", END);
+
+        assertEquals(text("See the Transcriber's Note at the end.", "Transcriber's notebook was lost."),
+                stripper.strip(raw));
+    }
+
+    /*
     Missing markers
     */
 
