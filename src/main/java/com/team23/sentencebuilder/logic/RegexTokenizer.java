@@ -139,7 +139,7 @@ public class RegexTokenizer implements Tokenizer {
     private List<List<String>> tokenizeParagraph(String paragraph) {
         List<List<String>> sentences = new ArrayList<>();
         List<String> current = new ArrayList<>();
-        Matcher matcher = tokenPattern.matcher(paragraph);
+        Matcher matcher = tokensIn(paragraph);
 
         while (matcher.find()) {
             String token = matcher.group();
@@ -148,7 +148,7 @@ public class RegexTokenizer implements Tokenizer {
             if (!token.isEmpty()) {
                 if (isEndPunctuation(token)) {
                     // An abbreviation period, or a terminator with no words before it
-                    if (!isAbbreviationPeriod(token, current) && !current.isEmpty()) {
+                    if (!current.isEmpty() && !isAbbreviationPeriod(token, current.getLast())) {
                         sentences.add(current);
                         current = new ArrayList<>();
                     }
@@ -165,13 +165,17 @@ public class RegexTokenizer implements Tokenizer {
         return sentences;
     }
 
+    Matcher tokensIn(String text) {
+        return tokenPattern.matcher(text);
+    }
+
     /**
      * Whether a token is end punctuation that signals the end of a sentence.
      *
      * @param token - non-empty token
      * @return - true if the token starts with '.', '!', or '?'
      */
-    private boolean isEndPunctuation(String token) {
+    static boolean isEndPunctuation(String token) {
         char first = token.charAt(0);
         return first == '.' || first == '!' || first == '?';
     }
@@ -181,13 +185,11 @@ public class RegexTokenizer implements Tokenizer {
      * does not end the sentence.
      *
      * @param token - the punctuation token
-     * @param current - tokens collected so far in the current sentence
+     * @param previousWord - the last normalized word in the current sentence
      * @return - true if the token is a lone period following a known abbreviation
      */
-    private boolean isAbbreviationPeriod(String token, List<String> current) {
-        return token.equals(".")
-                && !current.isEmpty()
-                && abbreviations.contains(current.get(current.size() - 1));
+    boolean isAbbreviationPeriod(String token, String previousWord) {
+        return token.equals(".") && abbreviations.contains(previousWord);
     }
 
     /**

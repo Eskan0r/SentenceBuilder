@@ -7,6 +7,7 @@ import com.team23.sentencebuilder.logic.CorpusCounts;
 import com.team23.sentencebuilder.logic.ImportException;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -126,6 +127,8 @@ public class ImportController {
 
     private CorpusCounts counts = new CorpusCounts();
     private Task<ImportResult> importTask;
+    private ReadOnlyBooleanProperty selected;
+    private boolean wordsNeedRefresh;
 
     /**
      * @return - the storage every tab saves through, so the window shares one view of whether the database answers
@@ -141,11 +144,33 @@ public class ImportController {
         return counts;
     }
 
+    ReadOnlyBooleanProperty readyProperty() {
+        return ready;
+    }
+
+    void connect(ReadOnlyBooleanProperty selected, ReadOnlyBooleanProperty unsavedWords) {
+        this.selected = selected;
+        clearButton.disableProperty().bind(
+                Bindings.isEmpty(importedFiles).or(importing).or(ready.not()).or(unsavedWords));
+        selected.addListener((observable, wasSelected, isSelected) -> {
+            if (isSelected && wordsNeedRefresh) {
+                refreshWordTable();
+            }
+        });
+    }
+
+    void mergeLearnedCounts(CorpusCounts learned) {
+        counts.merge(learned);
+        wordsNeedRefresh = true;
+        if (selected.get()) {
+            refreshWordTable();
+        }
+    }
+
     @FXML
     private void initialize() {
         importButton.disableProperty().bind(importing.or(ready.not()));
         cancelButton.disableProperty().bind(importing.not());
-        clearButton.disableProperty().bind(Bindings.isEmpty(importedFiles).or(importing).or(ready.not()));
 
         wireFilesTable();
         wireWordsTable();
@@ -212,13 +237,14 @@ public class ImportController {
         };
 
         task.setOnSucceeded(event -> {
-            ready.set(true);
             counts = new CorpusCounts();
             importedFiles.clear();
             allWords.clear();
+            wordsNeedRefresh = false;
             wordsLabel.setText("No words yet");
             progressBar.setProgress(0.0);
             statusLabel.setText("Everything was cleared. Choose a text file to begin.");
+            ready.set(true);
         });
 
         task.setOnFailed(event -> {
@@ -245,7 +271,6 @@ public class ImportController {
 
         task.setOnSucceeded(event -> {
             Storage.Loaded loaded = task.getValue();
-            ready.set(true);
             counts = loaded.counts();
             importedFiles.setAll(loaded.files());
 
@@ -253,6 +278,7 @@ public class ImportController {
                 refreshWordTable();
             }
             statusLabel.setText(loadStatus(loaded));
+            ready.set(true);
         });
 
         task.setOnFailed(event -> statusLabel.setText("Could not load saved data ("
@@ -312,7 +338,6 @@ public class ImportController {
         };
 
         task.setOnSucceeded(event -> {
-            ready.set(true);
             counts.merge(task.getValue());
             importedFiles.add(0, result);
             refreshWordTable();
@@ -322,6 +347,7 @@ public class ImportController {
                     storage.databaseProblem() == null
                             ? ""
                             : " Kept on this computer until the database can be reached."));
+            ready.set(true);
         });
 
         task.setOnFailed(event -> {
@@ -450,6 +476,7 @@ public class ImportController {
         }
 
         allWords.setAll(rows);
+        wordsNeedRefresh = false;
         wordsLabel.setText(String.format("%,d unique words in this session", rows.size()));
     }
 
