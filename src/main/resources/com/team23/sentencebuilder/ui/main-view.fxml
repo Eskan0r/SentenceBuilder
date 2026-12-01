@@ -13,7 +13,7 @@
             prefHeight="740.0" prefWidth="1180.0">
   <center>
     <TabPane tabClosingPolicy="UNAVAILABLE">
-      <Tab text="Import Text">
+      <Tab fx:id="importTab" text="Import Text">
         <fx:include fx:id="importPane" source="import-tab.fxml"/>
       </Tab>
       <Tab text="Generate Sentence">
@@ -27,11 +27,7 @@
         </content>
       </Tab>
       <Tab text="Auto-Complete">
-        <content>
-          <StackPane>
-            <Label text="Auto-Complete is not implemented yet." textFill="#8A8A8A"/>
-          </StackPane>
-        </content>
+        <fx:include fx:id="autocompletePane" source="autocomplete-tab.fxml"/>
       </Tab>
       <Tab text="Words &amp; Reports">
         <content>

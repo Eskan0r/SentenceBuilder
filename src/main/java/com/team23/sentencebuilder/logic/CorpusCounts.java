@@ -119,8 +119,12 @@ public class CorpusCounts {
      * @return - how many times each start word of a sentence occurred (read-only view)
      */
     public Map<String, Integer> getStarts() {
-        Map<String, Integer> starts = transitionCounts.getOrDefault(Boundary.START, Map.of());
-        return Collections.unmodifiableMap(starts);
+        return followers(Boundary.START);
+    }
+
+    /** The observed next words for one context, including any sentence end. */
+    Map<String, Integer> followers(String previousWord) {
+        return Collections.unmodifiableMap(transitionCounts.getOrDefault(previousWord, Map.of()));
     }
 
     /**
@@ -167,6 +171,10 @@ public class CorpusCounts {
      */
     public int getWordCount() {
         return wordCount;
+    }
+
+    public boolean isEmpty() {
+        return transitionCounts.isEmpty();
     }
 
     /**

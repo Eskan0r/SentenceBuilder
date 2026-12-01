@@ -9,6 +9,9 @@ import javafx.scene.control.Tab;
  */
 public class MainController {
     @FXML
+    private Tab importTab;
+
+    @FXML
     private Tab historyTab;
 
     @FXML
@@ -18,11 +21,16 @@ public class MainController {
     private GenerateController generatePaneController;
 
     @FXML
+    private AutocompleteController autocompletePaneController;
+
+    @FXML
     private HistoryController historyPaneController;
 
     @FXML
     private void initialize() {
+        importPaneController.connect(importTab.selectedProperty(), autocompletePaneController.unsavedProperty());
         generatePaneController.connect(importPaneController::counts, importPaneController.storage());
+        autocompletePaneController.connect(importPaneController);
         historyPaneController.connect(importPaneController.storage());
     }
 
