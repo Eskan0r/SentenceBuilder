@@ -21,6 +21,9 @@ public class MainController {
     private GenerateController generatePaneController;
 
     @FXML
+    private BatchController batchPaneController;
+
+    @FXML
     private AutocompleteController autocompletePaneController;
 
     @FXML
@@ -30,6 +33,7 @@ public class MainController {
     private void initialize() {
         importPaneController.connect(importTab.selectedProperty(), autocompletePaneController.unsavedProperty());
         generatePaneController.connect(importPaneController::counts, importPaneController.storage());
+        batchPaneController.connect(importPaneController::counts, importPaneController.storage());
         autocompletePaneController.connect(importPaneController);
         historyPaneController.connect(importPaneController.storage());
     }

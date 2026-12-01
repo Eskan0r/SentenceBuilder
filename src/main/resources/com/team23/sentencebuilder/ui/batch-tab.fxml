@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.team23.sentencebuilder.ui.BatchController">
+  <padding>
+    <Insets bottom="12.0" left="12.0" right="12.0" top="12.0"/>
+  </padding>
+
+  <top>
+    <VBox spacing="8.0">
+      <padding>
+        <Insets bottom="8.0"/>
+      </padding>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="Generator:"/>
+        <ComboBox fx:id="generatorBox" prefWidth="160.0"/>
+        <Label text="Anchor word:"/>
+        <TextField fx:id="anchorField" prefWidth="160.0" promptText="blank picks one per sentence"/>
+      </HBox>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="Sentences:"/>
+        <Spinner fx:id="countSpinner" prefWidth="90.0"/>
+        <Label text="Min words:"/>
+        <Spinner fx:id="minWordsSpinner" prefWidth="80.0"/>
+        <Label text="Max words:"/>
+        <Spinner fx:id="maxWordsSpinner" prefWidth="80.0"/>
+        <CheckBox fx:id="distinctBox" mnemonicParsing="false" selected="true" text="No repeats"/>
+        <CheckBox fx:id="saveBox" mnemonicParsing="false" selected="true" text="Save to history"/>
+        <Button fx:id="generateButton" mnemonicParsing="false" onAction="#onGenerateClicked" text="Generate"/>
+        <Button fx:id="stopButton" mnemonicParsing="false" onAction="#onStopClicked" text="Stop"/>
+        <ProgressBar fx:id="progressBar" prefWidth="120.0"/>
+        <Label fx:id="statusLabel" HBox.hgrow="ALWAYS"/>
+      </HBox>
+    </VBox>
+  </top>
+
+  <center>
+    <TableView fx:id="resultsTable">
+      <columns>
+        <TableColumn fx:id="numberColumn" prefWidth="50.0" text="#"/>
+        <TableColumn fx:id="sentenceColumn" prefWidth="860.0" text="Sentence"/>
+        <TableColumn fx:id="wordsColumn" prefWidth="70.0" text="Words"/>
+      </columns>
+    </TableView>
+  </center>
+</BorderPane>

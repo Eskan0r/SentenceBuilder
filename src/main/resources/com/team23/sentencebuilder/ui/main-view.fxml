@@ -20,11 +20,7 @@
         <fx:include fx:id="generatePane" source="generate-tab.fxml"/>
       </Tab>
       <Tab text="Batch Generate">
-        <content>
-          <StackPane>
-            <Label text="Batch Generate is not implemented yet." textFill="#8A8A8A"/>
-          </StackPane>
-        </content>
+        <fx:include fx:id="batchPane" source="batch-tab.fxml"/>
       </Tab>
       <Tab text="Auto-Complete">
         <fx:include fx:id="autocompletePane" source="autocomplete-tab.fxml"/>

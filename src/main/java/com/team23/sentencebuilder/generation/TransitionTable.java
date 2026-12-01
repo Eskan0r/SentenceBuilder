@@ -59,6 +59,29 @@ public final class TransitionTable {
         throw new IllegalStateException("Weights changed during pick");
     }
 
+    /**
+     * @return - the options without Boundary.END, or the options unchanged when
+     *           END is the only one (a sentence that must end anyway)
+     */
+    public static Map<String, Integer> withoutEnd(Map<String, Integer> options) {
+        if (!options.containsKey(Boundary.END) || options.size() == 1) {
+            return options;
+        }
+        Map<String, Integer> rest = new HashMap<>(options);
+        rest.remove(Boundary.END);
+        return rest;
+    }
+
+    /** Shared argument check for generators with a min and max sentence length. */
+    static void checkLengths(int minLength, int maxLength) {
+        if (minLength < 1 || maxLength < 1) {
+            throw new IllegalArgumentException("minLength and maxLength must be at least 1");
+        }
+        if (minLength > maxLength) {
+            throw new IllegalArgumentException("minLength cannot be more than maxLength");
+        }
+    }
+
     public static long sum(Map<String, Integer> counts) {
         long total = 0;
         for (int count : counts.values()) {
