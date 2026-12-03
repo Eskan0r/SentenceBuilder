@@ -15,6 +15,12 @@ public class MainController {
     private Tab historyTab;
 
     @FXML
+    private Tab reportsTab;
+
+    @FXML
+    private ReportsController reportsPaneController;
+
+    @FXML
     private ImportController importPaneController;
 
     @FXML
@@ -36,6 +42,7 @@ public class MainController {
         batchPaneController.connect(importPaneController::counts, importPaneController.storage());
         autocompletePaneController.connect(importPaneController);
         historyPaneController.connect(importPaneController.storage());
+        reportsPaneController.connect(importPaneController, reportsTab.selectedProperty());
     }
 
     @FXML

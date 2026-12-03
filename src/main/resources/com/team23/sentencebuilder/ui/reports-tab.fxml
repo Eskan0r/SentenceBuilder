@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.team23.sentencebuilder.ui.ReportsController" spacing="14">
+  <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+  <HBox alignment="CENTER_LEFT" spacing="12">
+    <VBox spacing="3" HBox.hgrow="ALWAYS">
+      <Label text="Words &amp; Reports" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+      <Label text="Explore word frequencies, sentence patterns, and the connections between words." wrapText="true"/>
+    </VBox>
+    <Button fx:id="refreshButton" text="Refresh" onAction="#refresh" disable="true"/>
+    <Button fx:id="exportButton" text="Export CSV" onAction="#exportCsv" disable="true"/>
+  </HBox>
+  <HBox spacing="32" style="-fx-background-color: -fx-control-inner-background; -fx-background-radius: 6; -fx-padding: 14;">
+    <VBox spacing="4"><Label text="Word occurrences"/><Label fx:id="totalLabel" text="0" style="-fx-font-size: 24px; -fx-font-weight: bold;"/></VBox>
+    <VBox spacing="4"><Label text="Unique words"/><Label fx:id="uniqueLabel" text="0" style="-fx-font-size: 24px; -fx-font-weight: bold;"/></VBox>
+    <VBox spacing="4"><Label text="Completed sentences"/><Label fx:id="sentencesLabel" text="0" style="-fx-font-size: 24px; -fx-font-weight: bold;"/></VBox>
+    <VBox spacing="4"><Label text="Distinct word pairs"/><Label fx:id="pairsLabel" text="0" style="-fx-font-size: 24px; -fx-font-weight: bold;"/></VBox>
+  </HBox>
+  <HBox spacing="10" alignment="CENTER_LEFT">
+    <Label text="Report:" labelFor="$viewBox"/>
+    <ComboBox fx:id="viewBox" prefWidth="220"/>
+    <Label text="Find a word:" labelFor="$filterField"/>
+    <TextField fx:id="filterField" promptText="Search words" HBox.hgrow="ALWAYS"/>
+  </HBox>
+  <SplitPane dividerPositions="0.60" VBox.vgrow="ALWAYS">
+    <TableView fx:id="wordsTable" minWidth="360">
+      <columns>
+        <TableColumn fx:id="wordColumn" text="Word" prefWidth="200"/>
+        <TableColumn fx:id="countColumn" text="Occurrences" prefWidth="110"/>
+        <TableColumn fx:id="startsColumn" text="Starts" prefWidth="90"/>
+        <TableColumn fx:id="endsColumn" text="Ends" prefWidth="90"/>
+      </columns>
+    </TableView>
+    <VBox spacing="8" minWidth="280">
+      <padding><Insets top="8" right="8" bottom="8" left="12"/></padding>
+      <Label fx:id="selectionLabel" text="Select a word" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+      <Label fx:id="selectionCounts" text="Explore the words that come before and after it." wrapText="true"/>
+      <Label text="Followed by" style="-fx-font-weight: bold;"/>
+      <TableView fx:id="nextTable" VBox.vgrow="ALWAYS" prefHeight="160">
+        <columns><TableColumn fx:id="nextWordColumn" text="Next word" prefWidth="190"/><TableColumn fx:id="nextCountColumn" text="Count" prefWidth="90"/></columns>
+      </TableView>
+      <Label text="Comes after" style="-fx-font-weight: bold;"/>
+      <TableView fx:id="previousTable" VBox.vgrow="ALWAYS" prefHeight="160">
+        <columns><TableColumn fx:id="previousWordColumn" text="Previous word" prefWidth="190"/><TableColumn fx:id="previousCountColumn" text="Count" prefWidth="90"/></columns>
+      </TableView>
+    </VBox>
+  </SplitPane>
+  <Label fx:id="statusLabel" text="Loading corpus data..." wrapText="true"/>
+</VBox>

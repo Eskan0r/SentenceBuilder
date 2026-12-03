@@ -25,12 +25,8 @@
       <Tab text="Auto-Complete">
         <fx:include fx:id="autocompletePane" source="autocomplete-tab.fxml"/>
       </Tab>
-      <Tab text="Words &amp; Reports">
-        <content>
-          <StackPane>
-            <Label text="Words &amp; Reports is not implemented yet." textFill="#8A8A8A"/>
-          </StackPane>
-        </content>
+      <Tab fx:id="reportsTab" text="Words &amp; Reports">
+        <fx:include fx:id="reportsPane" source="reports-tab.fxml"/>
       </Tab>
       <Tab fx:id="historyTab" text="Sentence History" onSelectionChanged="#onHistorySelectionChanged">
         <fx:include fx:id="historyPane" source="history-tab.fxml"/>
