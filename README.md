@@ -1,0 +1,182 @@
+# Cole's Sentence Builder
+
+**CS 4485 Senior Design, Team 23, UT Dallas, Fall 2026**
+Faculty sponsor: Prof. John Cole
+
+Daniel Nguyen, Arnas Zagorskas, Alen Jo, Ronak Chavva, Riyan Maknojia
+
+---
+
+## Overview
+
+Sentence Builder is a Java desktop application that learns from imported text and
+uses what it learned to generate and autocomplete sentences. It counts which words
+follow which (a Markov-chain model) and generates text from those counts. Per the
+project requirements, no NLP libraries are used.
+
+| Feature | What it does |
+|---|---|
+| **Text import** | Reads a plain-text file, strips Project Gutenberg front and back matter, tokenizes it, and counts word pairs |
+| **Sentence generation** | Builds a new sentence from the word counts using one of three algorithms (below) |
+| **Batch generation** | Generates up to 500 sentences at once with a chosen algorithm and a minimum and maximum length |
+| **Autocomplete** | Suggests the next word from what the user has typed so far |
+| **Sentence history** | Saves generated sentences to the database for later review |
+| **Database storage** | Stores imported counts and history in MySQL; if the database can't be reached, data is kept locally and uploaded at the next start |
+
+### Generation algorithms
+
+| Algorithm | How it works |
+|---|---|
+| **Weighted random** | Picks each next word in proportion to how often it followed the current word, so common pairs appear often but sentences still vary |
+| **Anchor word** | Starts from a word the user chooses and grows the sentence outward in both directions |
+| **Beam search** | Keeps the five most likely partial sentences at each step and returns the best one, scored by average probability per word so it doesn't favor short sentences |
+
+Greedy selection (always taking the most common next word) was considered and
+rejected because it produces the same sentence every time and gets stuck in loops.
+
+## Repository layout
+
+```
+SentenceBuilder/
+├── pom.xml / mvnw                     Maven build (use the wrapper)
+└── src/
+    ├── main/java/com/team23/sentencebuilder/
+    │   ├── logic/        Tokenizer, n-gram windowing, word counts, file reader
+    │   ├── generation/   Transition table and the three sentence generators
+    │   ├── database/     MySQL storage and offline fallback
+    │   └── ui/           JavaFX controllers (Generate, Batch Generate, History, ...)
+    ├── main/resources/   FXML layouts
+    └── test/java/        JUnit tests
+```
+
+## Running the project
+
+**Requirements:** JDK 21 or newer, a local MySQL 8 server, and IntelliJ IDEA
+(recommended).
+
+1. **Create the database.** Create a schema for the app with the `utf8mb4` character
+   set and `utf8mb4_bin` collation so accented words are stored correctly:
+
+   ```sql
+   CREATE DATABASE sentencebuilder CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+   ```
+
+2. **Set the connection details** (host, user, password) in the app's database
+   config. <!-- TODO: name the config file / environment variables the app reads -->
+
+3. **Build and run:**
+
+   ```bash
+   ./mvnw clean javafx:run        # Windows: mvnw.cmd clean javafx:run
+   ```
+
+   Or open the project in IntelliJ and run the main application class.
+
+4. **Import a text file** (for example a Project Gutenberg book) from the Import tab,
+   then try the Generate Sentence and Batch Generate tabs.
+
+## Testing
+
+```bash
+./mvnw test
+```
+
+The suite covers tokenizing, counting, all three generators, batch generation and
+database storage. Tests that need a live MySQL server are skipped when none is
+available.
+
+Manual checks:
+
+- **Import:** Import a Gutenberg text and confirm the front matter is removed and word counts appear.
+- **Generation:** Generate with each algorithm; for anchor word, try a word that is in the text and one that isn't.
+- **Batch generation:** Generate a batch with different counts and lengths, use Stop mid-batch, and check that "No repeats" and "Save to history" work.
+- **Autocomplete:** Type a partial sentence and check the suggestions.
+- **History:** Confirm saved sentences show up in the Sentence History tab.
+- **Offline mode:** Stop MySQL, import a file, restart MySQL, and confirm the data is uploaded.
+
+---
+
+## AI Use Disclosure
+
+Per the course's Responsible AI Use policy, each team member discloses below how
+they used AI tools on this project, the prompts they used, and a short reflection.
+
+> Team members: fill in your own section. List the tool you used, your prompts
+> (exact if you saved them, otherwise a summary of what you asked), and 3 to 5
+> sentences on how it helped and what you checked yourself. If you didn't use AI,
+> write "No AI used."
+
+### Daniel's prompts (using Claude)
+
+My role: project manager; built sentence generation and batch generation.
+
+1. "Create a fillable template based on these instructions" (weekly report template
+   from the course's weekly report requirements)
+2. Build a Project Management Plan for our proposal from the project statement, then
+   "reallocate the team based on everyone's resumes so each person strengthens a
+   weakness," then cut the wording down and match the dates to the syllabus
+3. Asked whether "weighted" and "frequency" were the same algorithm, and for a third
+   generation algorithm beyond weighted random and anchor word (we chose beam search
+   and rejected greedy because it loops)
+4. "How does a random roll like 5.68 map to word slices?" and whether other
+   word-selection methods exist (top-k, top-p, temperature, repetition penalty)
+5. Review my generator code (`TransitionTable`, `WeightedRandomGenerator`,
+   `AnchorWordGenerator`, `BeamSearchGenerator`) against Alen's parsing classes, and
+   explain why the generators seemed to only use hardcoded words
+6. Could the transition table also support autocomplete?
+7. "This is what we were able to generate so far. I want to add batch generation
+   (being able to input how long and how many generations we want). Update your
+   context with Riyan's most recent PR. Beam search seems to be uncharacteristically
+   short with 2 words as the sentence. Please double-check the algorithm."
+
+### Daniel's reflection
+
+I used Claude mostly as a planner and reviewer. It drafted the weekly report
+template and the Project Management Plan, which I cut down and fit to our real
+roles and syllabus dates. For my generation code, it explained concepts like how
+weighted random picks a word from a random roll, compiled my generators against
+Alen's classes, and caught real problems: the transition table was rebuilt on every
+call, and beam search kept returning two-word sentences because it scored by total
+probability, which always favors the shortest sentence. Claude wrote the batch
+generation tab and the beam search fix, and I reviewed, tested and pushed them
+under my name. I learned to treat its output as a draft to check, since it
+sometimes assumed things about our code that weren't true, and running the app and
+the tests was how I confirmed it worked.
+
+### Arnas's prompts (using ______)
+
+1.
+2.
+3.
+
+### Arnas's reflection
+
+_To be written by Arnas._
+
+### Alen's prompts
+
+N/A
+
+### Alen's reflection
+
+Honestly, I haven't used any AI's for delivering on code as I feel I was able to break down the problem enough and be able to think through how to develop this. For developing the data model for our word generation algorithms for Sentence Builder, I consulted the Stanford's NLP book by Jurafsky and used their template + boundary markers I felt would be necessary to help break down our text and make word generation a bit controlled so to speak.
+
+### Ronak's prompts (using ______)
+
+1.
+2.
+3.
+
+### Ronak's reflection
+
+_To be written by Ronak._
+
+### Riyan's prompts (using ______)
+
+1.
+2.
+3.
+
+### Riyan's reflection
+
+_To be written by Riyan._
