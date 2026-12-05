@@ -161,15 +161,18 @@ N/A
 
 Honestly, I haven't used any AI's for delivering on code as I feel I was able to break down the problem enough and be able to think through how to develop this. For developing the data model for our word generation algorithms for Sentence Builder, I consulted the Stanford's NLP book by Jurafsky and used their template + boundary markers I felt would be necessary to help break down our text and make word generation a bit controlled so to speak.
 
-### Ronak's prompts (using ______)
+### Ronak's prompts (using claude)
 
-1.
-2.
-3.
+The following are summaries of my prompts:
+
+1. Please help me understand JavaFX, including FXML layouts, controllers, tabs, and background tasks
+2. Help with the initial code needed to open the JavaFX application window
+3. Help draft and simplify a ninety second presentation script about my
+   contributions, making sure to explain how the JavaFX code works
 
 ### Ronak's reflection
 
-_To be written by Ronak._
+I used claude to learn JavaFX concepts and help with the starter code for opening the application window. It also generated the report logic and tests, then ran automated tests and visual checks at normal and minimum window sizes. For the presentation, I wrote my own description of my contributions and used AI to help organize the script and explain the implementation in simpler terms
 
 ### Riyan's prompts (using Claude Code)
 
