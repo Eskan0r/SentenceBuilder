@@ -143,15 +143,15 @@ under my name. I learned to treat its output as a draft to check, since it
 sometimes assumed things about our code that weren't true, and running the app and
 the tests was how I confirmed it worked.
 
-### Arnas's prompts (using ______)
+### Arnas's prompts (using Codex)
 
-1.
-2.
-3.
+1. I have the next-word suggestions working. How do I make JavaFX count a word once I type a space or punctuation and leave the word I'm still typing alone?
+2. Look at `AutocompleteSession` and `RegexTokenizer`. If I paste `Dr. Lee paid 3.50, then left.`, will autocomplete split it the same way as the text importer? What should I test?
+3. Can you check the save logic in `AutocompleteController`? If I keep typing while a save is running, could a word pair get counted twice or disappear from the suggestions?
 
 ### Arnas's reflection
 
-_To be written by Arnas._
+I used AI to help with a few specific questions while building the tab. It helped me think through when to count a word and what to check when someone pastes text with abbreviations or decimals. I also used it to review how the suggestions update while new word counts are being saved. I also used AI to add JUnit tests that cover unfinished words, pasted text, and how suggestions are ranked when some counts are still waiting to be saved.
 
 ### Alen's prompts
 
