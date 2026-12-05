@@ -155,11 +155,16 @@ I used AI to help with a few specific questions while building the tab. It helpe
 
 ### Alen's prompts
 
-N/A
+1. Here are my classes for [GutenbergStripper, TextImporter, Utf8TextFileReader, CorpusCounter, DefaultTextImporter, NGramWindower, ParallelTextImporter, RegexTokenizer, and StreamingTextImporter]. Now help me find bugs in my code and write up unit tests to make my code robust and offer suggestions on how to improve it.
+2. Here is my code for [RegexTokenizer, Tokenizer, NGramWindower, and CorpusCounter] and my rough draft of the design doc. Help me polish it and write a summary of my changes that my teammates can understand.
 
 ### Alen's reflection
 
-Honestly, I haven't used any AI's for delivering on code as I feel I was able to break down the problem enough and be able to think through how to develop this. For developing the data model for our word generation algorithms for Sentence Builder, I consulted the Stanford's NLP book by Jurafsky and used their template + boundary markers I felt would be necessary to help break down our text and make word generation a bit controlled so to speak.
+Honestly, I haven't used AI for the main code logic as I feel I was able to break down the problem enough and be able to think through how to develop this. For developing the data model for our word generation algorithms for Sentence Builder, I consulted the Stanford's NLP book by Jurafsky and used their template + boundary markers I felt would be necessary to help break down our text and make word generation a bit controlled so to speak.
+
+I will say though unit tests I've used an AI model (GLM on https://chat.z.ai/) as I wanted to experiment with how the GLM model was able to produce out the code for things like unit tests and to see if it was able to catch some of the edge cases I had in my code (which was very helpful to say the least). 
+
+I did also use some AI (GLM again) to write up summaries of my implementations so that team members may be able to understand them. These are now removed from the repository later as I felt they weren't needed.
 
 ### Ronak's prompts (using claude)
 
