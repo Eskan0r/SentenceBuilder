@@ -30,3 +30,4 @@ replay_pid*
 
 
 .env
+.mvn/wrapper/maven-wrapper.properties
