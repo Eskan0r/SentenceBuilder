@@ -171,12 +171,42 @@ Honestly, I haven't used any AI's for delivering on code as I feel I was able to
 
 _To be written by Ronak._
 
-### Riyan's prompts (using ______)
+### Riyan's prompts (using Claude Code)
 
-1.
-2.
-3.
+My role: database. Built the MySQL schema, storage with an offline fallback, and
+connected the Import, Generate and History tabs to the database.
+
+1. "I'm connecting our JavaFX app to a MySQL database on AWS. How should I load
+   the host, user and password from a .env file so they aren't committed to the
+   repo, and what should the JDBC URL look like? My connection keeps timing out.
+   What should I check on the AWS side?"
+2. "Review my schema for the words, follow and file tables. I need to refactor it
+   to add a generated_sentence table for sentence history, add sentence_count and
+   new_word_count to file, fix the misspelled occurence columns, and use
+   utf8mb4_bin on word columns so accented words don't merge. How do I handle
+   tables that already exist on the server?"
+3. "Saving a full book with one INSERT per word is really slow. How should I batch
+   the inserts so new counts add to existing rows instead of overwriting them, and
+   how do I make sure a file's counts and its file row are saved together or not
+   at all?"
+4. "When the database can't be reached, I want imports and generated sentences
+   kept locally and uploaded at the next start. Help me think through the design
+   so a half-written file never gets uploaded and one bad save doesn't block the
+   others."
+5. "Help me hook the backend up to the frontend: share one Storage between the
+   Import, Generate and History tabs through MainController, save each generated
+   sentence without freezing the UI, and reload History whenever the tab opens.
+   Also route imports through Alen's GutenbergStripper."
 
 ### Riyan's reflection
 
-_To be written by Riyan._
+I used Claude Code mostly as a reviewer and a sounding board for database design
+while I worked out the schema and storage layer. It helped me set up the .env
+connection to AWS without committing credentials, and it pointed out that one
+insert per word was too slow, which led me to batched upserts inside a
+transaction. It also helped me plan the offline fallback, including writing
+saves to a temp file before renaming them so a crash can't leave a half-written
+file. I checked its suggestions by running imports against our real MySQL server,
+stopping the database to test the fallback, and writing integration tests for
+the repository. Some of its answers assumed things about our code that weren't
+true, so I treated them as drafts and confirmed everything by running the app.
